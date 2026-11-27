@@ -1,0 +1,7 @@
+export type StudyActivityCode =
+  | "READING_PRACTICE"
+  | "LISTENING_PRACTICE"
+  | "WRITING_PRACTICE"
+  | "SPEAKING_PRACTICE"
+  | "VOCABULARY_REVIEW"
+  | "MOCK_EXAM";

@@ -1,0 +1,817 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QuestionScope {
+  PRACTICE_ONLY
+  EXAM_ONLY
+}
+
+enum Skill {
+  READING
+  LISTENING
+  SPEAKING
+  WRITING
+}
+
+enum QuestionType {
+  COMPLETE_THE_WORDS
+  READ_IN_DAILY_LIFE
+  READ_ACADEMIC_PASSAGE
+  CHOOSE_A_RESPONSE
+  CONVERSATION
+  ANNOUNCEMENT
+  ACADEMIC_TALK
+  LISTEN_AND_REPEAT
+  TAKE_AN_INTERVIEW
+  BUILD_A_SENTENCE
+  WRITE_AN_EMAIL
+  ACADEMIC_DISCUSSION
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+  CANCELLED
+}
+
+enum ObjectivePracticeStatus {
+  DRAFT
+  SUBMITTED
+}
+
+enum ActivityStatus {
+  AVAILABLE
+  IN_PROGRESS
+  COMPLETED
+  LOCKED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  PENDING
+  IN_REVIEW
+  REVIEWED
+  RETURNED
+}
+
+enum AIGenerationStatus {
+  QUEUED
+  GENERATING
+  PARTIAL
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  SYSTEM
+  EXAM
+  PRACTICE
+  EVALUATION
+  ACHIEVEMENT
+}
+
+model User {
+  id                        String                       @id @default(cuid())
+  email                     String                       @unique
+  emailVerifiedAt           DateTime?
+  passwordHash              String
+  name                      String?
+  role                      Role                         @default(STUDENT)
+  status                    AccountStatus                @default(ACTIVE)
+  imageUrl                  String?
+  accounts                  Account[]
+  sessions                  Session[]
+  examAttempts              ExamAttempt[]
+  learningPlans             LearningPlan[]
+  progress                  StudentProgress?
+  activityCompletions       LearningActivityCompletion[]
+  mistakeRecords            MistakeRecord[]
+  flashcards                Flashcard[]
+  speakingSubmissions       SpeakingSubmission[]
+  writingSubmissions        WritingSubmission[]
+  evaluations               Evaluation[]                 @relation("EvaluationEvaluator")
+  achievements              UserAchievement[]
+  xpTransactions            XPTransaction[]
+  streak                    DailyStreak?
+  notifications             Notification[]
+  generationJobs            AIGenerationJob[]
+  objectivePracticeAttempts ObjectivePracticeAttempt[]
+  quizCompletions            PracticeQuizCompletion[]
+  createdAt                 DateTime                     @default(now())
+  updatedAt                 DateTime                     @updatedAt
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model Account {
+  id         String   @id @default(cuid())
+  userId     String
+  provider   String
+  providerId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id         String   @id @default(cuid())
+  identifier String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([identifier, tokenHash])
+  @@index([expiresAt])
+  @@map("verification_tokens")
+}
+
+model ExamBlueprint {
+  id            String   @id @default(cuid())
+  name          String
+  version       String
+  description   String?
+  configuration Json
+  isActive      Boolean  @default(true)
+  exams         Exam[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([version])
+  @@map("exam_blueprints")
+}
+
+model ReadingPassage {
+  id        String     @id @default(cuid())
+  title     String
+  content   String
+  wordCount Int?
+  source    String?
+  questions Question[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([title])
+  @@map("reading_passages")
+}
+
+model ListeningScript {
+  id           String      @id @default(cuid())
+  title        String
+  transcript   String
+  durationSec  Int?
+  mediaAssetId String?
+  mediaAsset   MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  questions    Question[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@map("listening_scripts")
+}
+
+model MediaAsset {
+  id               String            @id @default(cuid())
+  publicId         String            @unique
+  url              String
+  secureUrl        String
+  resourceType     String
+  format           String?
+  bytes            Int?
+  durationSec      Float?
+  isPrivate        Boolean           @default(false)
+  listeningScripts ListeningScript[]
+  createdAt        DateTime          @default(now())
+
+  @@map("media_assets")
+}
+
+model Question {
+  id                       String                    @id @default(cuid())
+  prompt                   String
+  instructions             String?
+  skill                    Skill
+  questionType             QuestionType
+  scope                    QuestionScope             @default(PRACTICE_ONLY)
+  difficulty               Difficulty                @default(MEDIUM)
+  explanation              String?
+  correctAnswerId          String?
+  points                   Int                       @default(1)
+  metadata                 Json                      @default("{}")
+  readingPassageId         String?
+  listeningScriptId        String?
+  readingPassage           ReadingPassage?           @relation(fields: [readingPassageId], references: [id], onDelete: SetNull)
+  listeningScript          ListeningScript?          @relation(fields: [listeningScriptId], references: [id], onDelete: SetNull)
+  options                  QuestionOption[]
+  sectionQuestions         ExamSectionQuestion[]
+  studentAnswers           StudentAnswer[]
+  speakingSubmissions      SpeakingSubmission[]
+  writingSubmissions       WritingSubmission[]
+  objectivePracticeAnswers ObjectivePracticeAnswer[]
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+
+  @@index([skill, questionType, difficulty])
+  @@index([scope, skill, questionType, difficulty])
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String   @id @default(cuid())
+  questionId String
+  text       String
+  position   Int
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, position])
+  @@map("question_options")
+}
+
+model Exam {
+  id           String           @id @default(cuid())
+  title        String
+  description  String?
+  sequence     Int
+  status       ExamStatus       @default(DRAFT)
+  blueprintId  String
+  blueprint    ExamBlueprint    @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
+  minimumScore Int?
+  publishedAt  DateTime?
+  sections     ExamSection[]
+  vocabulary   ExamVocabulary[]
+  attempts     ExamAttempt[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([sequence])
+  @@index([status, sequence])
+  @@map("exams")
+}
+
+model ExamSection {
+  id           String                @id @default(cuid())
+  examId       String
+  skill        Skill
+  title        String
+  instructions String?
+  durationSec  Int
+  position     Int
+  exam         Exam                  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questions    ExamSectionQuestion[]
+  results      SectionResult[]
+
+  @@unique([examId, position])
+  @@map("exam_sections")
+}
+
+model ExamSectionQuestion {
+  sectionId  String
+  questionId String
+  position   Int
+  section    ExamSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([sectionId, questionId])
+  @@unique([sectionId, position])
+  @@map("exam_section_questions")
+}
+
+model ExamAttempt {
+  id                  String               @id @default(cuid())
+  examId              String
+  userId              String
+  status              AttemptStatus        @default(IN_PROGRESS)
+  examSnapshot        Json
+  startedAt           DateTime             @default(now())
+  submittedAt         DateTime?
+  expiresAt           DateTime?
+  estimatedScore      Int?
+  answers             StudentAnswer[]
+  sectionResults      SectionResult[]
+  speakingSubmissions SpeakingSubmission[]
+  writingSubmissions  WritingSubmission[]
+  exam                Exam                 @relation(fields: [examId], references: [id], onDelete: Restrict)
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, submittedAt])
+  @@index([examId, status])
+  @@map("exam_attempts")
+}
+
+model StudentAnswer {
+  id         String      @id @default(cuid())
+  attemptId  String
+  questionId String
+  answerText String?
+  optionId   String?
+  isCorrect  Boolean?
+  selfRating Int?
+  answeredAt DateTime    @default(now())
+  attempt    ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@map("student_answers")
+}
+
+model SectionResult {
+  id             String      @id @default(cuid())
+  attemptId      String
+  sectionId      String
+  rawScore       Int         @default(0)
+  maxScore       Int         @default(0)
+  estimatedScore Int?
+  attempt        ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  section        ExamSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, sectionId])
+  @@map("section_results")
+}
+
+model ObjectivePracticeAttempt {
+  id          String                    @id @default(cuid())
+  userId      String
+  skill       Skill
+  setKey      String
+  draftKey    String?                   @unique
+  setTitle    String
+  status      ObjectivePracticeStatus   @default(DRAFT)
+  score       Int?
+  maxScore    Int?
+  startedAt   DateTime                  @default(now())
+  submittedAt DateTime?
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+  user        User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers     ObjectivePracticeAnswer[]
+
+  @@index([userId, skill, setKey, status, updatedAt])
+  @@index([userId, submittedAt])
+  @@map("objective_practice_attempts")
+}
+
+model ObjectivePracticeAnswer {
+  id               String                   @id @default(cuid())
+  attemptId        String
+  questionId       String
+  position         Int
+  prompt           String
+  selectedOptionId String?
+  responseText     String?
+  userAnswer       String?
+  correctAnswer    String?
+  explanation      String?
+  isCorrect        Boolean?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  attempt          ObjectivePracticeAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question         Question                 @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@unique([attemptId, position])
+  @@index([questionId])
+  @@map("objective_practice_answers")
+}
+
+model LearningActivity {
+  id           String                       @id @default(cuid())
+  code         String?                      @unique
+  title        String
+  skill        Skill
+  questionType QuestionType?
+  status       ActivityStatus               @default(AVAILABLE)
+  instructions String?
+  config       Json                         @default("{}")
+  completions  LearningActivityCompletion[]
+  createdAt    DateTime                     @default(now())
+  updatedAt    DateTime                     @updatedAt
+
+  @@index([skill, status])
+  @@map("learning_activities")
+}
+
+model LearningActivityCompletion {
+  id          String           @id @default(cuid())
+  userId      String
+  activityId  String
+  referenceId String   @default("legacy")
+  completedAt DateTime         @default(now())
+  score       Int?
+  metadata    Json             @default("{}")
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activity    LearningActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityId, referenceId])
+  @@index([userId, completedAt])
+  @@map("learning_activity_completions")
+}
+
+model LearningPlan {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  config    Json      @default("{}")
+  startDate DateTime  @default(now())
+  endDate   DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
+  @@map("learning_plans")
+}
+
+model StudentProgress {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  currentLevel  Int       @default(1)
+  totalXp       Int       @default(0)
+  currentStreak Int       @default(0)
+  longestStreak Int       @default(0)
+  targetScore   Int?
+  lastActiveAt  DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt     DateTime  @updatedAt
+
+  @@map("student_progress")
+}
+
+model MistakeRecord {
+  id             String       @id @default(cuid())
+  userId         String
+  questionId     String?
+  originalPrompt String
+  studentAnswer  String?
+  correctAnswer  String?
+  explanation    String?
+  skill          Skill
+  questionType   QuestionType
+  understood     Boolean      @default(false)
+  reviewCount    Int          @default(0)
+  lastReviewedAt DateTime?
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@index([userId, understood, skill])
+  @@map("mistake_records")
+}
+
+model VocabularyWord {
+  id              String           @id @default(cuid())
+  word            String           @unique
+  definition      String
+  partOfSpeech    String?
+  pronunciation   String?
+  exampleSentence String?
+  context         String?
+  synonyms        Json             @default("[]")
+  relatedWords    Json             @default("[]")
+  difficulty      Difficulty       @default(MEDIUM)
+  flashcards      Flashcard[]
+  exams           ExamVocabulary[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([difficulty])
+  @@map("vocabulary_words")
+}
+
+model ExamVocabulary {
+  examId           String
+  vocabularyWordId String
+  context          String?
+  exam             Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  vocabularyWord   VocabularyWord @relation(fields: [vocabularyWordId], references: [id], onDelete: Cascade)
+
+  @@id([examId, vocabularyWordId])
+  @@map("exam_vocabulary")
+}
+
+model Flashcard {
+  id             String             @id @default(cuid())
+  userId         String
+  wordId         String
+  intervalDays   Int                @default(0)
+  easeFactor     Float              @default(2.5)
+  repetitions    Int                @default(0)
+  dueAt          DateTime           @default(now())
+  lastReviewedAt DateTime?
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word           VocabularyWord     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  reviews        VocabularyReview[]
+
+  @@unique([userId, wordId])
+  @@index([userId, dueAt])
+  @@map("flashcards")
+}
+
+model PracticeQuiz {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  embedUrl    String   @unique
+  published   Boolean  @default(true)
+  completions PracticeQuizCompletion[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, createdAt])
+  @@map("practice_quizzes")
+}
+
+model PracticeQuizCompletion {
+  id          String      @id @default(cuid())
+  userId      String
+  quizId      String
+  completedAt DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz        PracticeQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, quizId])
+  @@index([userId, completedAt])
+  @@map("practice_quiz_completions")
+}
+
+model VocabularyReview {
+  id          String    @id @default(cuid())
+  flashcardId String
+  quality     Int
+  reviewedAt  DateTime  @default(now())
+  flashcard   Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+
+  @@index([flashcardId, reviewedAt])
+  @@map("vocabulary_reviews")
+}
+
+model SpeakingSubmission {
+  id                String                       @id @default(cuid())
+  userId            String
+  prompt            String
+  recordingUrl      String?
+  responseText      String?
+  publicId          String?
+  attemptId         String?
+  questionId        String?
+  practiceSessionId String?
+  status            SubmissionStatus             @default(PENDING)
+  revisionNote      String?
+  metadata          Json                         @default("{}")
+  evaluations       Evaluation[]
+  revisions         SpeakingSubmissionRevision[]
+  user              User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examAttempt       ExamAttempt?                 @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  question          Question?                    @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  createdAt         DateTime                     @default(now())
+  updatedAt         DateTime                     @updatedAt
+
+  @@unique([userId, practiceSessionId, questionId])
+  @@unique([attemptId, questionId])
+  @@index([status, createdAt])
+  @@index([userId, status])
+  @@index([userId, status, updatedAt])
+  @@map("speaking_submissions")
+}
+
+model WritingSubmission {
+  id                String                      @id @default(cuid())
+  userId            String
+  prompt            String
+  responseText      String
+  attemptId         String?
+  questionId        String?
+  practiceSessionId String?
+  status            SubmissionStatus            @default(PENDING)
+  revisionNote      String?
+  metadata          Json                        @default("{}")
+  evaluations       Evaluation[]
+  revisions         WritingSubmissionRevision[]
+  user              User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examAttempt       ExamAttempt?                @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  question          Question?                   @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+
+  @@unique([userId, practiceSessionId, questionId])
+  @@unique([attemptId, questionId])
+  @@index([status, createdAt])
+  @@index([userId, status])
+  @@index([userId, status, updatedAt])
+  @@map("writing_submissions")
+}
+
+model SpeakingSubmissionRevision {
+  id           String             @id @default(cuid())
+  submissionId String
+  revisionNo   Int
+  prompt       String
+  recordingUrl String?
+  responseText String?
+  publicId     String?
+  revisionNote String?
+  metadata     Json               @default("{}")
+  createdAt    DateTime           @default(now())
+  submission   SpeakingSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, revisionNo])
+  @@index([submissionId, createdAt])
+  @@map("speaking_submission_revisions")
+}
+
+model WritingSubmissionRevision {
+  id           String            @id @default(cuid())
+  submissionId String
+  revisionNo   Int
+  prompt       String
+  responseText String
+  revisionNote String?
+  metadata     Json              @default("{}")
+  createdAt    DateTime          @default(now())
+  submission   WritingSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, revisionNo])
+  @@index([submissionId, createdAt])
+  @@map("writing_submission_revisions")
+}
+
+model Evaluation {
+  id                   String              @id @default(cuid())
+  evaluatorId          String
+  speakingSubmissionId String?
+  writingSubmissionId  String?
+  score                Int
+  criterionScores      Json                @default("{}")
+  feedback             String
+  corrections          Json                @default("[]")
+  isReviewed           Boolean             @default(true)
+  evaluator            User                @relation("EvaluationEvaluator", fields: [evaluatorId], references: [id], onDelete: Restrict)
+  speakingSubmission   SpeakingSubmission? @relation(fields: [speakingSubmissionId], references: [id], onDelete: Cascade)
+  writingSubmission    WritingSubmission?  @relation(fields: [writingSubmissionId], references: [id], onDelete: Cascade)
+  createdAt            DateTime            @default(now())
+
+  @@index([evaluatorId, createdAt])
+  @@map("evaluations")
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  description String
+  xpReward    Int               @default(0)
+  icon        String?
+  users       UserAchievement[]
+  createdAt   DateTime          @default(now())
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  earnedAt      DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+model XPTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Int
+  reason      String
+  referenceId String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("xp_transactions")
+}
+
+model DailyStreak {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  dateKey   String
+  count     Int      @default(1)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("daily_streaks")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  readAt    DateTime?
+  link      String?
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AIProviderConfiguration {
+  id               String   @id @default(cuid())
+  provider         String
+  model            String
+  isActive         Boolean  @default(false)
+  generationConfig Json     @default("{}")
+  tokenLimit       Int?
+  monthlyLimit     Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([provider, model])
+  @@map("ai_provider_configurations")
+}
+
+model AIGenerationJob {
+  id               String              @id @default(cuid())
+  requestedById    String
+  provider         String
+  model            String
+  blueprintVersion String
+  difficulty       Difficulty
+  instructions     String
+  status           AIGenerationStatus  @default(QUEUED)
+  result           Json?
+  error            String?
+  requestedBy      User                @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  usages           AIGenerationUsage[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@map("ai_generation_jobs")
+}
+
+model AIGenerationUsage {
+  id            String          @id @default(cuid())
+  jobId         String
+  inputTokens   Int             @default(0)
+  outputTokens  Int             @default(0)
+  estimatedCost Float           @default(0)
+  providerError String?
+  job           AIGenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt     DateTime        @default(now())
+
+  @@index([jobId])
+  @@map("ai_generation_usage")
+}
