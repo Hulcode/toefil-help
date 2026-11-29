@@ -11,12 +11,16 @@ import { splitPracticeQuestions } from "@/services/practice/practice-sets";
 import PracticeSetPicker from "./practice-set-picker";
 import PracticeSelfRating from "./practice-self-rating";
 import SentenceTileBuilder from "./sentence-tile-builder";
+import EmailResponseEditor from "./email-response-editor";
+import AcademicDiscussionResponseEditor from "./academic-discussion-response-editor";
 
 type WritingQuestion = {
   id: string;
   prompt: string;
   instructions: string | null;
   questionType: string;
+  emailTo?: string;
+  emailSubject?: string;
   tiles: string[];
 };
 
@@ -239,8 +243,12 @@ function WritingPracticeSet({
                   {taskLabels[question.questionType] ?? "Writing task"}
                 </span>
               </div>
-              <h3 className="mt-3 font-semibold leading-6 text-slate-900">{question.prompt}</h3>
-              {question.instructions && <p className="mt-2 text-sm leading-6 text-slate-600">{question.instructions}</p>}
+              {question.questionType !== "ACADEMIC_DISCUSSION" && (
+                <>
+                  <h3 className="mt-3 font-semibold leading-6 text-slate-900">{question.prompt}</h3>
+                  {question.instructions && <p className="mt-2 text-sm leading-6 text-slate-600">{question.instructions}</p>}
+                </>
+              )}
               {question.tiles.length > 0 && (
                 <SentenceTileBuilder
                   onSelectionChange={(selectedTileIndices) =>
@@ -254,7 +262,38 @@ function WritingPracticeSet({
                   tiles={question.tiles}
                 />
               )}
-              {question.tiles.length === 0 && (
+              {question.tiles.length === 0 && question.questionType === "WRITE_AN_EMAIL" && (
+                <EmailResponseEditor
+                  disabled={submitting}
+                  ariaLabel={`Your answer: ${question.prompt}`}
+                  id={`writing-answer-${question.id}`}
+                  onChange={(nextResponse) => {
+                    setDraftStatus("idle");
+                    setDirty(true);
+                    setResponses((current) => ({ ...current, [question.id]: nextResponse }));
+                  }}
+                  recipient={question.emailTo}
+                  subject={question.emailSubject}
+                  value={response}
+                />
+              )}
+              {question.tiles.length === 0 && question.questionType === "ACADEMIC_DISCUSSION" && (
+                <AcademicDiscussionResponseEditor
+                  disabled={submitting}
+                  id={`writing-answer-${question.id}`}
+                  instructions={question.instructions}
+                  onChange={(nextResponse) => {
+                    setDraftStatus("idle");
+                    setDirty(true);
+                    setResponses((current) => ({ ...current, [question.id]: nextResponse }));
+                  }}
+                  prompt={question.prompt}
+                  value={response}
+                />
+              )}
+              {question.tiles.length === 0 &&
+                question.questionType !== "WRITE_AN_EMAIL" &&
+                question.questionType !== "ACADEMIC_DISCUSSION" && (
                 <>
                   <label className="mt-4 block text-sm font-semibold text-slate-700" htmlFor={`writing-answer-${question.id}`}>
                     Your answer

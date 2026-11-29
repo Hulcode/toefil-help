@@ -25,6 +25,10 @@ export const questionImportSchema = z.object({
   correctOptionPosition: z.number().int().min(1).optional(),
   source: z.string().trim().max(500).optional(),
   license: z.string().trim().max(500).optional(),
+  metadata: z.object({
+    emailTo: z.string().trim().max(200).optional(),
+    emailSubject: z.string().trim().max(200).optional(),
+  }).strict().optional(),
 });
 
 export const questionImportBatchSchema = z.object({

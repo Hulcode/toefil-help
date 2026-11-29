@@ -29,6 +29,8 @@ type Question = {
     responseTimeSec?: number;
     visualAssetUrl?: string;
     visualAlt?: string;
+    emailTo?: string;
+    emailSubject?: string;
     blankNumber?: number;
     answerPrefix?: string;
     answerLength?: number;

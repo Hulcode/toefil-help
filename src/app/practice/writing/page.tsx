@@ -5,16 +5,9 @@ import { prisma } from "@/lib/prisma";
 import PracticePageHeader from "@/components/layout/practice-page-header";
 import WritingPracticeSession from "@/components/student/writing-practice-session";
 import { splitPracticeQuestions } from "@/services/practice/practice-sets";
+import { getStudentQuestionMetadata } from "@/services/exams/student-question-metadata";
 
 export const dynamic = "force-dynamic";
-
-function getWordTiles(metadata: unknown): string[] {
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata) || !("tiles" in metadata)) {
-    return [];
-  }
-  const tiles = Reflect.get(metadata, "tiles");
-  return Array.isArray(tiles) ? tiles.filter((tile): tile is string => typeof tile === "string") : [];
-}
 
 export default async function WritingPracticePage() {
   const session = await getSession();
@@ -75,13 +68,23 @@ export default async function WritingPracticePage() {
         key={initialSessionIds.join(":")}
         initialResponses={initialResponses}
         initialSessionIds={initialSessionIds}
-        questions={questions.map((question) => ({
-          id: question.id,
-          prompt: question.prompt,
-          instructions: question.instructions,
-          questionType: question.questionType,
-          tiles: getWordTiles(question.metadata),
-        }))}
+        questions={questions.map((question) => {
+          const metadata = getStudentQuestionMetadata({
+            questionType: question.questionType,
+            prompt: question.prompt,
+            metadata: question.metadata,
+            passageContent: null,
+          });
+          return {
+            id: question.id,
+            prompt: question.prompt,
+            instructions: question.instructions,
+            questionType: question.questionType,
+            tiles: metadata.tiles ?? [],
+            emailTo: metadata.emailTo,
+            emailSubject: metadata.emailSubject,
+          };
+        })}
       />
     </main>
   );

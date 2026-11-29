@@ -4,6 +4,8 @@ import ExamAudioPlayer from "./exam-audio-player";
 import ExamSpeechPlayer from "./exam-speech-player";
 import MultipleChoiceOptions from "@/components/student/multiple-choice-options";
 import SentenceTileBuilder, { getSentenceTileIndices } from "@/components/student/sentence-tile-builder";
+import EmailResponseEditor from "@/components/student/email-response-editor";
+import AcademicDiscussionResponseEditor from "@/components/student/academic-discussion-response-editor";
 
 type Question = {
   id: string;
@@ -16,7 +18,14 @@ type Question = {
   audioText?: string | null;
   audioKey?: string | null;
   options: Array<{ id: string; text: string }>;
-  metadata: { tiles?: string[]; responseTimeSec?: number; visualAssetUrl?: string; visualAlt?: string };
+  metadata: {
+    tiles?: string[];
+    responseTimeSec?: number;
+    visualAssetUrl?: string;
+    visualAlt?: string;
+    emailTo?: string;
+    emailSubject?: string;
+  };
 };
 
 type SavedAnswer = { optionId: string | null; answerText: string | null };
@@ -134,10 +143,14 @@ export default function ExamQuestionCard({
         </div>
       )}
 
-      <h2 className="whitespace-pre-line text-lg font-semibold leading-7" id={`exam-question-title-${index}`}>
-        {question.prompt}
-      </h2>
-      {question.instructions && <p className="mt-2 text-sm text-slate-600">{question.instructions}</p>}
+      {question.questionType !== "ACADEMIC_DISCUSSION" && (
+        <>
+          <h2 className="whitespace-pre-line text-lg font-semibold leading-7" id={`exam-question-title-${index}`}>
+            {question.prompt}
+          </h2>
+          {question.instructions && <p className="mt-2 text-sm text-slate-600">{question.instructions}</p>}
+        </>
+      )}
 
       {question.options.length > 0 && (
         <MultipleChoiceOptions
@@ -164,9 +177,34 @@ export default function ExamQuestionCard({
         />
       )}
 
+      {!question.options.length && question.skill === "WRITING" && question.questionType === "WRITE_AN_EMAIL" && (
+        <EmailResponseEditor
+          disabled={disabled}
+          id={`exam-email-answer-${question.id}`}
+          onChange={(answerText) => onAnswerChange({ optionId: null, answerText })}
+          recipient={question.metadata.emailTo}
+          subject={question.metadata.emailSubject}
+          value={answer.answerText ?? ""}
+        />
+      )}
+
+      {!question.options.length && question.skill === "WRITING" && question.questionType === "ACADEMIC_DISCUSSION" && (
+        <AcademicDiscussionResponseEditor
+          disabled={disabled}
+          id={`exam-discussion-answer-${question.id}`}
+          instructions={question.instructions}
+          onChange={(answerText) => onAnswerChange({ optionId: null, answerText })}
+          prompt={question.prompt}
+          titleId={`exam-question-title-${index}`}
+          value={answer.answerText ?? ""}
+        />
+      )}
+
       {!question.options.length &&
         question.skill !== "SPEAKING" &&
         question.questionType !== "BUILD_A_SENTENCE" &&
+        !(question.skill === "WRITING" && question.questionType === "WRITE_AN_EMAIL") &&
+        !(question.skill === "WRITING" && question.questionType === "ACADEMIC_DISCUSSION") &&
         question.questionType !== "COMPLETE_THE_WORDS" && (
         <textarea
           className="mt-5 min-h-40 w-full rounded-lg border border-slate-200 bg-white p-3"

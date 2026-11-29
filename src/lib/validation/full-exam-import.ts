@@ -36,6 +36,8 @@ const importedQuestionSchema = z.object({
     tiles: z.array(z.string().trim().min(1).max(100)).min(2).max(40).optional(),
     sampleResponse: z.string().trim().max(5000).optional(),
     answerGuidance: z.string().trim().max(2000).optional(),
+    emailTo: z.string().trim().max(200).optional(),
+    emailSubject: z.string().trim().max(200).optional(),
     evaluationCriteria: z.union([
       z.array(z.string().trim().min(1).max(500)).max(10),
       z.string().trim().min(1).max(2000).transform((criteria) => [criteria]),

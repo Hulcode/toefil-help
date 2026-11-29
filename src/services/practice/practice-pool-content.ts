@@ -204,6 +204,8 @@ const emailQuestions: PracticePoolQuestion[] = [
     instructions: "Write a polite, concise email that addresses each request.",
     difficulty: "EASY",
     metadata: {
+      emailTo: "Campus Photography Workshop Organizer",
+      emailSubject: "Arriving Late to the Photography Workshop",
       sampleResponse: "Subject: Photography workshop\n\nDear Workshop Organizer,\n\nI registered for the photography workshop, but my required class ends ten minutes after the workshop begins. Would it be all right if I arrived late? Please also let me know whether I should bring a camera or any other equipment.\n\nThank you for your help.\n\nBest,\nA student",
       answerGuidance: "A complete email explains the timing conflict, asks permission to arrive late, and checks what equipment is needed.",
     },
@@ -216,6 +218,8 @@ const emailQuestions: PracticePoolQuestion[] = [
     instructions: "Use a respectful tone and include the information the coordinator needs.",
     difficulty: "MEDIUM",
     metadata: {
+      emailTo: "Department Reading Room Coordinator",
+      emailSubject: "Loose Page in a Borrowed Book",
       sampleResponse: "Subject: Reading room book\n\nDear Reading Room Coordinator,\n\nI borrowed a book from the department reading room yesterday and noticed that one page is loose. I wanted to let you know so the book can be repaired. Should I return it directly to the reading room desk? I can also provide the title and the time I checked it out if that would be helpful.\n\nThank you,\nA student",
       answerGuidance: "Clearly report the damage, ask where to return the book, and offer useful checkout details.",
     },
@@ -228,6 +232,8 @@ const emailQuestions: PracticePoolQuestion[] = [
     instructions: "Write a clear email with a greeting and closing.",
     difficulty: "EASY",
     metadata: {
+      emailTo: "Community Garden Volunteer Coordinator",
+      emailSubject: "Volunteer Meeting Location and Supplies",
       sampleResponse: "Subject: Garden volunteer details\n\nDear Volunteer Coordinator,\n\nI signed up to help at the community garden this Saturday. Could you please confirm that my registration was received and tell me where volunteers should meet? I would also like to know whether I should bring gloves or other supplies.\n\nThanks for your help.\n\nBest,\nA student",
       answerGuidance: "Confirm registration, ask for the meeting place, and check whether supplies are needed.",
     },
@@ -240,6 +246,8 @@ const emailQuestions: PracticePoolQuestion[] = [
     instructions: "Keep the message focused and courteous.",
     difficulty: "MEDIUM",
     metadata: {
+      emailTo: "Campus Event Office",
+      emailSubject: "Updated Lecture Location",
       sampleResponse: "Subject: Updated lecture location\n\nDear Event Office,\n\nI plan to attend the lecture on local water conservation this Thursday. The event page says the room has changed, but it does not list the new location. Could you please tell me where the lecture will take place?\n\nThank you for updating me.\n\nSincerely,\nA student",
       answerGuidance: "Identify the event, explain which detail is missing, and request the new room.",
     },

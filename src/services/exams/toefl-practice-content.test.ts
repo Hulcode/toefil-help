@@ -47,6 +47,15 @@ describe("original TOEFL-format practice exam", () => {
     )).toBe(true);
   });
 
+  it("provides recipient and subject details for email writing tasks", () => {
+    const emailQuestions = practiceQuestions.filter((question) => question.questionType === "WRITE_AN_EMAIL");
+    expect(emailQuestions.length).toBeGreaterThan(0);
+    expect(emailQuestions.every((question) =>
+      typeof question.metadata.emailTo === "string" &&
+      typeof question.metadata.emailSubject === "string",
+    )).toBe(true);
+  });
+
   it("includes each task type defined for the four sections", () => {
     const requiredTypes = {
       READING: ["COMPLETE_THE_WORDS", "READ_IN_DAILY_LIFE", "READ_ACADEMIC_PASSAGE"],

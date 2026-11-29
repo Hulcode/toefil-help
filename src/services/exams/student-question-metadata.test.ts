@@ -2,6 +2,18 @@ import { describe, expect, it } from "vitest";
 import { getStudentQuestionMetadata } from "./student-question-metadata";
 
 describe("getStudentQuestionMetadata", () => {
+  it("preserves email response details for student-facing question views", () => {
+    expect(getStudentQuestionMetadata({
+      questionType: "WRITE_AN_EMAIL",
+      prompt: "Write an email.",
+      metadata: { emailTo: "editor@example.com", emailSubject: "Submission form issue" },
+      passageContent: null,
+    })).toEqual({
+      emailTo: "editor@example.com",
+      emailSubject: "Submission form issue",
+    });
+  });
+
   it("derives only the missing-letter count for an inline passage blank", () => {
     const metadata = getStudentQuestionMetadata({
       questionType: "COMPLETE_THE_WORDS",

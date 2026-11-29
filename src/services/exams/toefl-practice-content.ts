@@ -674,6 +674,8 @@ const writingQuestions: PracticeQuestion[] = [
     instructions: "Write an email that addresses all three requirements. Target about 7 minutes.",
     explanation: null,
     metadata: {
+      emailTo: "Campus Media Librarian",
+      emailSubject: "Recorder Exchange and Saved Audio",
       sampleResponse: "Subject: Recorder exchange and saved audio\n\nDear Media Librarian,\n\nI borrowed a portable recorder yesterday for a class interview, but it stopped working before I finished. My project is due Friday. Could I exchange it for another recorder today? I would also appreciate advice about recovering the audio already saved on the device. Please let me know when I can bring it to the media desk.\n\nThank you,\nA student",
       answerGuidance: "A strong email clearly explains the problem, requests an exchange, asks about the saved recording, and uses an appropriate greeting and closing.",
       evaluationCriteria: ["task completion", "clarity and organization", "appropriate tone", "grammar and vocabulary"],

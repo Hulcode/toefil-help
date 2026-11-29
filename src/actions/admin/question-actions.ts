@@ -50,6 +50,8 @@ export async function createQuestionAction(formData: FormData) {
         metadata: {
           source: String(formData.get("source") || ""),
           license: String(formData.get("license") || ""),
+          emailTo: String(formData.get("emailTo") || "").trim() || null,
+          emailSubject: String(formData.get("emailSubject") || "").trim() || null,
         },
       },
     });
@@ -105,6 +107,7 @@ export async function updateQuestionAction(formData: FormData) {
       select: {
         id: true,
         skill: true,
+        metadata: true,
         sectionQuestions: { select: { questionId: true }, take: 1 },
         studentAnswers: { select: { id: true }, take: 1 },
       },
@@ -126,6 +129,9 @@ export async function updateQuestionAction(formData: FormData) {
       throw new Error("Choose a valid correct answer position.");
     }
 
+    const metadata = question.metadata && typeof question.metadata === "object" && !Array.isArray(question.metadata)
+      ? question.metadata
+      : {};
     await tx.question.update({
       where: { id: questionId },
       data: {
@@ -135,6 +141,11 @@ export async function updateQuestionAction(formData: FormData) {
         scope: scopeValue as QuestionScope,
         difficulty: difficultyValue as "EASY" | "MEDIUM" | "HARD",
         correctAnswerId: null,
+        metadata: {
+          ...metadata,
+          emailTo: String(formData.get("emailTo") || "").trim() || null,
+          emailSubject: String(formData.get("emailSubject") || "").trim() || null,
+        },
       },
     });
     await tx.questionOption.deleteMany({ where: { questionId } });
@@ -185,7 +196,11 @@ export async function importQuestionsJsonAction(formData: FormData) {
           questionType: item.questionType,
           difficulty: item.difficulty,
           explanation: item.explanation,
-          metadata: { source: item.source, license: item.license },
+          metadata: {
+            source: item.source,
+            license: item.license,
+            ...item.metadata,
+          },
         },
       });
       if (item.options?.length) {

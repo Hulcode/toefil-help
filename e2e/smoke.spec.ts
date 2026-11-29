@@ -110,7 +110,17 @@ test("writing drafts persist, can be reviewed, and appear in student feedback", 
   await page.getByRole("button", { name: /Open this set/ }).first().click();
 
   const answer = page.getByLabel("Your answer: Write a short email asking to reschedule a meeting.");
+  await expect(page.getByText("Your Response:")).toBeVisible();
+  await expect(page.getByText("To:")).toBeVisible();
+  await expect(page.getByText("Subject:")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cut" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Paste" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide Word Count" })).toBeVisible();
   await answer.fill(response);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(answer).toHaveValue("");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(answer).toHaveValue(response);
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
   await page.reload();
@@ -129,7 +139,7 @@ test("writing drafts persist, can be reviewed, and appear in student feedback", 
   await expect(page.getByText("No submissions are waiting for review.")).toBeVisible();
 
   await page.context().clearCookies();
-  await setStudentSession(page);
+  await setStudentSession(page, "e2e-writing-student");
   await page.goto("/practice/feedback");
   await expect(page.getByText("Include the proposed meeting time in the opening sentence.")).toBeVisible();
   const revisedResponse = "Hello, could we move our meeting to Friday at 2 PM? Please let me know. Thank you.";
@@ -152,7 +162,7 @@ test("writing drafts persist, can be reviewed, and appear in student feedback", 
   await expect(page.getByText("No submissions are waiting for review.")).toBeVisible();
 
   await page.context().clearCookies();
-  await setStudentSession(page);
+  await setStudentSession(page, "e2e-writing-student");
   await page.goto("/practice/feedback");
   await expect(page.getByText("Overall practice score: 3 / 4 · unofficial")).toBeVisible();
   await expect(page.getByText(revisedResponse, { exact: true })).toBeVisible();

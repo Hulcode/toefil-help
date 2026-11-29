@@ -6,15 +6,27 @@ import {
   resubmitSpeakingSubmissionAction,
   resubmitWritingSubmissionAction,
 } from "@/actions/practice/practice-actions";
+import EmailResponseEditor from "./email-response-editor";
+import AcademicDiscussionResponseEditor from "./academic-discussion-response-editor";
 
 export default function SubmissionRevisionForm({
   submissionId,
   skill,
   initialResponse,
+  questionType,
+  prompt,
+  instructions,
+  emailTo,
+  emailSubject,
 }: {
   submissionId: string;
   skill: "Speaking" | "Writing";
   initialResponse: string | null;
+  questionType?: string;
+  prompt?: string;
+  instructions?: string | null;
+  emailTo?: string | null;
+  emailSubject?: string | null;
 }) {
   const router = useRouter();
   const [response, setResponse] = useState(initialResponse ?? "");
@@ -78,16 +90,40 @@ export default function SubmissionRevisionForm({
     <form className="mt-4 rounded-xl border border-orange-200 bg-orange-50/60 p-4" onSubmit={submit}>
       <h4 className="font-bold text-orange-950">Submit your revision</h4>
       {skill === "Writing" ? (
-        <label className="mt-3 block text-sm font-semibold text-slate-800">
-          Revised response
-          <textarea
-            className="mt-1 min-h-36 w-full rounded-lg border border-slate-300 bg-white p-3 font-normal"
-            maxLength={20_000}
-            onChange={(event) => setResponse(event.target.value)}
+        questionType === "WRITE_AN_EMAIL" ? (
+          <EmailResponseEditor
+            disabled={busy}
+            ariaLabel="Revised response"
+            id={`revision-email-answer-${submissionId}`}
+            onChange={setResponse}
+            recipient={emailTo}
+            subject={emailSubject}
             required
             value={response}
           />
-        </label>
+        ) : questionType === "ACADEMIC_DISCUSSION" ? (
+          <AcademicDiscussionResponseEditor
+            ariaLabel="Revised response"
+            disabled={busy}
+            id={`revision-discussion-answer-${submissionId}`}
+            instructions={instructions}
+            onChange={setResponse}
+            prompt={prompt ?? ""}
+            required
+            value={response}
+          />
+        ) : (
+          <label className="mt-3 block text-sm font-semibold text-slate-800">
+            Revised response
+            <textarea
+              className="mt-1 min-h-36 w-full rounded-lg border border-slate-300 bg-white p-3 font-normal"
+              maxLength={20_000}
+              onChange={(event) => setResponse(event.target.value)}
+              required
+              value={response}
+            />
+          </label>
+        )
       ) : (
         <label className="mt-3 block text-sm font-semibold text-slate-800">
           New audio recording

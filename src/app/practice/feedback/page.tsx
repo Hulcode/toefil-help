@@ -73,7 +73,7 @@ export default async function PracticeFeedbackPage() {
     prisma.writingSubmission.findMany({
       where: { userId: session.sub, status: { not: "DRAFT" } },
       include: {
-        question: { select: { questionType: true, metadata: true } },
+        question: { select: { questionType: true, instructions: true, metadata: true } },
         examAttempt: { include: { exam: { select: { title: true } } } },
         evaluations: { orderBy: { createdAt: "desc" }, take: 1 },
         revisions: {
@@ -103,6 +103,9 @@ export default async function PracticeFeedbackPage() {
       revisions: submission.revisions,
       status: submission.status,
       questionType: submission.question?.questionType,
+      instructions: null,
+      emailTo: null,
+      emailSubject: null,
       modelAnswer: submission.question?.questionType === "LISTEN_AND_REPEAT"
         ? getMetadataString(submission.question.metadata, "answerGuidance")?.replace(/^Expected sentence:\s*/i, "") ??
           getMetadataString(submission.question.metadata, "sampleResponse")
@@ -129,6 +132,9 @@ export default async function PracticeFeedbackPage() {
       revisions: submission.revisions.map((revision) => ({ ...revision, recordingUrl: null })),
       status: submission.status,
       questionType: submission.question?.questionType,
+      instructions: submission.question?.instructions,
+      emailTo: getMetadataString(submission.question?.metadata, "emailTo"),
+      emailSubject: getMetadataString(submission.question?.metadata, "emailSubject"),
       modelAnswer: getMetadataString(submission.question?.metadata, "sampleResponse"),
       modelAudioUrl: null,
       answerGuidance: getMetadataString(submission.question?.metadata, "answerGuidance"),
@@ -295,7 +301,12 @@ export default async function PracticeFeedbackPage() {
               {submission.revisionNote ?? "Please revise your response and submit it again."}
             </p>
             <SubmissionRevisionForm
+              emailSubject={submission.emailSubject}
+              emailTo={submission.emailTo}
               initialResponse={submission.responseText}
+              instructions={submission.instructions}
+              prompt={submission.prompt}
+              questionType={submission.questionType}
               skill={submission.skill as "Speaking" | "Writing"}
               submissionId={submission.id}
             />

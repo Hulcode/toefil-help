@@ -37,6 +37,12 @@ function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function getMetadataString(metadata: unknown, key: string) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata) || !(key in metadata)) return "";
+  const value = Reflect.get(metadata, key);
+  return typeof value === "string" ? value : "";
+}
+
 function getFilterHref(values: { skill?: string; questionType?: string; search?: string; page?: number }) {
   const params = new URLSearchParams();
   if (values.skill) params.set("skill", values.skill);
@@ -164,6 +170,10 @@ export default async function QuestionBankPage({
           </select>
           <input className="h-10 w-full rounded-md border px-3" name="options" placeholder="Options separated by |" />
           <input className="h-10 w-full rounded-md border px-3" name="correctPosition" type="number" min="1" placeholder="Correct option position" />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input className="h-10 rounded-md border px-3" name="emailTo" placeholder="Email recipient (Write an Email only)" />
+            <input className="h-10 rounded-md border px-3" name="emailSubject" placeholder="Email subject (Write an Email only)" />
+          </div>
           <input className="h-10 w-full rounded-md border px-3" name="source" placeholder="Source/licensing metadata" />
           <input className="h-10 w-full rounded-md border px-3" name="license" placeholder="License" />
           <button className="h-10 rounded-md bg-primary px-4 text-primary-foreground" type="submit">Create question</button>
@@ -218,6 +228,22 @@ export default async function QuestionBankPage({
                 <textarea className="min-h-20 rounded-md border p-3" name="prompt" defaultValue={question.prompt} required />
                 <textarea className="min-h-16 rounded-md border p-3" name="instructions" defaultValue={question.instructions ?? ""} placeholder="Instructions" />
                 <textarea className="min-h-16 rounded-md border p-3" name="explanation" defaultValue={question.explanation ?? ""} placeholder="Explanation" />
+                {question.questionType === "WRITE_AN_EMAIL" && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      className="h-10 rounded-md border px-3"
+                      name="emailTo"
+                      defaultValue={getMetadataString(question.metadata, "emailTo")}
+                      placeholder="Email recipient"
+                    />
+                    <input
+                      className="h-10 rounded-md border px-3"
+                      name="emailSubject"
+                      defaultValue={getMetadataString(question.metadata, "emailSubject")}
+                      placeholder="Email subject"
+                    />
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-3">
                   <select className="h-10 rounded-md border px-2" name="scope" defaultValue={question.scope} aria-label="Question content scope">
                     <option value="PRACTICE_ONLY">Practice only</option>

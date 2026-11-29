@@ -5,6 +5,8 @@ export type StudentQuestionMetadata = {
   responseTimeSec?: number;
   visualAssetUrl?: string;
   visualAlt?: string;
+  emailTo?: string;
+  emailSubject?: string;
   blankNumber?: number;
   answerPrefix?: string;
   answerLength?: number;
@@ -28,6 +30,8 @@ export function getStudentQuestionMetadata(question: {
       : {}),
     ...(typeof record.visualAssetUrl === "string" ? { visualAssetUrl: record.visualAssetUrl } : {}),
     ...(typeof record.visualAlt === "string" ? { visualAlt: record.visualAlt } : {}),
+    ...(typeof record.emailTo === "string" ? { emailTo: record.emailTo } : {}),
+    ...(typeof record.emailSubject === "string" ? { emailSubject: record.emailSubject } : {}),
   };
 
   if (question.questionType !== "COMPLETE_THE_WORDS" || !question.passageContent) return metadata;
